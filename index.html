@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KEYSTRIKE // OVERDRIVE</title>
+  <style>
+    /* Theme Variables: Cyber Glass (Deep Indigo-Black, Electric Cyan & Vivid Violet) */
+    :root {
+      --bg: #06040f;
+      --panel: rgba(18, 12, 38, 0.58);
+      --border: rgba(168, 85, 247, 0.28);
+      --accent: #00f0ff;
+      --accent-2: #a855f7;
+      --accent-dim: rgba(0, 240, 255, 0.14);
+      --danger: #ff2e93;
+      --text: #f1f5ff;
+      --muted: #98a2c8;
+      --glow: 0 0 22px rgba(0, 240, 255, 0.35);
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    body.overclock {
+      --accent: #ff2e93;
+      --accent-2: #a855f7;
+      --accent-dim: rgba(255, 46, 147, 0.18);
+      --border: rgba(255, 46, 147, 0.42);
+      --glow: 0 0 26px rgba(255, 46, 147, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(76, 29, 149, 0.55) 0%, transparent 45%),
+        radial-gradient(circle at 82% 78%, rgba(8, 145, 178, 0.42) 0%, transparent 48%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--font-mono);
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    #app {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+    }
+
+    /* Ambient floating glow orbs */
+    #app::before,
+    #app::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(90px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+    }
+
+    #app::before {
+      width: 340px;
+      height: 340px;
+      background: #4c1d95;
+      top: -90px;
+      left: -80px;
+    }
+
+    #app::after {
+      width: 320px;
+      height: 320px;
+      background: #0891b2;
+      bottom: -90px;
+      right: -70px;
+    }
+
+    /* Header HUD */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(12, 8, 28, 0.62);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      z-index: 10;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .stat.hidden {
+      display: none;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+      text-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
+      transition: color 0.25s, text-shadow 0.25s;
+    }
+
+    body.overclock .stat-val {
+      text-shadow: 0 0 14px rgba(255, 46, 147, 0.45);
+    }
+
+    .icon-btn {
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s, box-shadow 0.2s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: var(--glow);
+    }
+
+    /* Canvas Stage */
+    #stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .icon-btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Canvas Stage */
+    #stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Sprint Single-Word WPM Arena */
+    #sprint-arena {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 5;
+      background: radial-gradient(circle at center, rgba(168, 85, 247, 0.14) 0%, rgba(0, 240, 255, 0.05) 38%, transparent 70%);
+    }
+
+    body.overclock #sprint-arena {
+      background: radial-gradient(circle at center, rgba(255, 46, 147, 0.16) 0%, rgba(168, 85, 247, 0.08) 42%, transparent 70%);
+    }
+
+    #sprint-arena.active {
+      display: flex;
+    }
+
+    #sprint-wpm-readout {
+      font-size: clamp(32px, 6vw, 58px);
+      font-weight: 800;
+      color: var(--accent);
+      text-shadow: 0 0 24px rgba(0, 240, 255, 0.45);
+      letter-spacing: 0.04em;
+      min-height: 70px;
+      margin-bottom: 22px;
+      transition: transform 0.15s ease, color 0.25s ease, text-shadow 0.25s ease;
+    }
+
+    body.overclock #sprint-wpm-readout {
+      text-shadow: 0 0 26px rgba(255, 46, 147, 0.55);
+    }
+
+    #sprint-word {
+      font-size: clamp(38px, 8vw, 76px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      line-height: 1.2;
+      user-select: none;
+      margin-bottom: 26px;
+      padding: 20px 38px;
+      border-radius: 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      word-break: break-word;
+    }
+
+    #sprint-word .typed {
+      color: var(--accent);
+      text-shadow: 0 0 18px rgba(0, 240, 255, 0.55);
+    }
+
+    body.overclock #sprint-word .typed {
+      text-shadow: 0 0 18px rgba(255, 46, 147, 0.55);
+    }
+
+    body.overclock #sprint-arena {
+      background: radial-gradient(circle at center, rgba(255, 46, 99, 0.08) 0%, transparent 65%);
+    }
+
+    #sprint-arena.active {
+      display: flex;
+    }
+
+    #sprint-wpm-readout {
+      font-size: clamp(32px, 6vw, 58px);
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      min-height: 70px;
+      margin-bottom: 18px;
+      transition: transform 0.15s ease, color 0.25s ease;
+    }
+
+    #sprint-word {
+      font-size: clamp(38px, 8vw, 76px);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      line-height: 1.2;
+      user-select: none;
+      margin-bottom: 24px;
+      word-break: break-word;
+    }
+
+    #sprint-word .typed {
+      color: var(--accent);
+    }
+
+    #sprint-word .rest {
+      color: var(--text);
+      opacity: 0.42;
+    }
+
+    #sprint-word .err {
+      color: var(--danger);
+    }
+
+    #sprint-hint {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+    }
+
+    /* Mobile Input Bar */
+    #mobile-bar {
+      display: none;
+      padding: 10px 14px;
+      background: rgba(12, 8, 28, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border);
+      z-index: 10;
+    }
+
+    body.mode-mobile #mobile-bar.active {
+      display: flex;
+      gap: 8px;
+    }
+
+    #mobile-input {
+      flex: 1;
+      background: rgba(6, 4, 15, 0.75);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 16px;
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.18);
+      outline: none;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 4, 15, 0.76);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 20;
+      text-align: center;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .badge {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      background: var(--accent-dim);
+      box-shadow: var(--glow);
+      padding: 5px 14px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+      transition: all 0.25s;
+    }
+
+    h1 {
+      font-size: clamp(26px, 5vw, 52px);
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+      text-shadow: 0 0 28px rgba(168, 85, 247, 0.35);
+    }
+
+    h1 span {
+      color: var(--accent);
+      text-shadow: 0 0 22px rgba(0, 240, 255, 0.55);
+      transition: color 0.25s, text-shadow 0.25s;
+    }
+
+    h1 {
+      font-size: clamp(26px, 5vw, 52px);
+      letter-spacing: 0.04em;
+      margin-bottom: 12px;
+    }
+
+    h1 span {
+      color: var(--accent);
+      transition: color 0.25s;
+    }
+
+    .subtitle {
+      max-width: 480px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 22px;
+    }
+
+    .selector-label {
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .selector-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .mode-btn {
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .mode-btn.selected {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-dim);
+      box-shadow: var(--glow);
+    }
+
+    .cta {
+      margin-top: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #06040f;
+      border: none;
+      padding: 14px 40px;
+      border-radius: 12px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      box-shadow: var(--glow);
+      transition: transform 0.15s, opacity 0.15s, box-shadow 0.25s;
+    }
+
+    .cta:hover {
+      transform: translateY(-2px);
+      opacity: 0.94;
+      box-shadow: 0 0 32px rgba(0, 240, 255, 0.55);
+    }
+
+    .mode-btn.selected {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .cta {
+      margin-top: 8px;
+      background: var(--accent);
+      color: #050708;
+      border: none;
+      padding: 14px 36px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s, background 0.25s;
+    }
+
+    .cta:hover {
+      transform: translateY(-2px);
+      opacity: 0.92;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(90px, 120px));
+      gap: 14px;
+      margin: 22px 0 28px;
+    }
+
+    .stat-card {
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 10px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .stat-card .v {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat-card .l {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 4px;
+      letter-spacing: 0.1em;
+    }
+
+    footer {
+      position: absolute;
+      bottom: 14px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+
+    footer a {
+      color: var(--muted);
+      text-decoration: none;
+      border-bottom: 1px dashed var(--border);
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    footer a:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* QR Modal */
+    .qr-box {
+      background: #fff;
+      padding: 14px;
+      border-radius: 10px;
+      margin: 18px 0;
+    }
+
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--danger);
+      color: #fff;
+      padding: 8px 18px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      z-index: 50;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body class="mode-laptop">
+  <div id="app">
+    <!-- Top Header HUD -->
+    <header>
+      <div class="hud-group">
+        <div class="stat" id="wpm-badge" title="Tap 5x for secret unlock">
+          <span class="stat-label">WPM</span>
+          <span class="stat-val" id="hud-wpm">0</span>
+        </div>
+        <div class="stat" id="stat-score">
+          <span class="stat-label">SCORE</span>
+          <span class="stat-val" id="hud-score">0</span>
+        </div>
+        <div class="stat" id="stat-wave">
+          <span class="stat-label">WAVE</span>
+          <span class="stat-val" id="hud-wave">1</span>
+        </div>
+        <div class="stat" id="stat-hp">
+          <span class="stat-label">CORE</span>
+          <span class="stat-val" id="hud-hp">3</span>
+        </div>
+      </div>
+      <div class="hud-group">
+        <button class="icon-btn" id="btn-home" style="display:none;">MENU</button>
+        <button class="icon-btn" id="btn-mute">SFX: ON</button>
+        <button class="icon-btn" id="btn-qr">QR</button>
+      </div>
+    </header>
+
+    <!-- Game Stage -->
+    <div id="stage">
+      <canvas id="canvas"></canvas>
+
+      <!-- Sprint Single-Word WPM Arena -->
+      <div id="sprint-arena">
+        <div id="sprint-wpm-readout">— WPM</div>
+        <div id="sprint-word"></div>
+        <div id="sprint-hint">Timer starts on your first correct keystroke</div>
+      </div>
+
+      <!-- Start Screen Overlay -->
+      <div class="overlay" id="screen-start">
+        <div class="badge" id="secret-badge">STANDARD PROTOCOL</div>
+        <h1>KEYSTRIKE <span>//</span> OVERDRIVE</h1>
+        <p class="subtitle">
+          Defend your core in Arcade Shooter, or switch to Sprint (Word WPM) to type a single word fast and see only its WPM.
+        </p>
+
+        <div class="selector-label">GAME MODE</div>
+        <div class="selector-row">
+          <button class="mode-btn selected" id="game-arcade">Arcade Shooter</button>
+          <button class="mode-btn" id="game-sprint">Sprint (Word WPM)</button>
+        </div>
+
+        <div class="selector-label">DEVICE</div>
+        <div class="selector-row">
+          <button class="mode-btn selected" id="opt-laptop">Laptop / Keyboard</button>
+          <button class="mode-btn" id="opt-mobile">Mobile / Touch</button>
+        </div>
+
+        <button class="cta" id="btn-start">PLAY</button>
+
+        <footer>
+          <span>Made by reyansha062</span>
+          <span>•</span>
+          <a href="https://mail.google.com/mail/?view=cm&fs=1&to=reyansha062@gmail.com&su=KEYSTRIKE%20OVERDRIVE%20Feedback" target="_blank" rel="noopener">Feedback</a>
+        </footer>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div class="overlay hidden" id="screen-over">
+        <div class="badge">CORE BREACHED</div>
+        <h1>SIGNAL <span>LOST</span></h1>
+        <div class="stats-grid">
+          <div class="stat-card"><div class="v" id="end-score">0</div><div class="l">SCORE</div></div>
+          <div class="stat-card"><div class="v" id="end-wpm">0</div><div class="l">WPM</div></div>
+          <div class="stat-card"><div class="v" id="end-best">0</div><div class="l">BEST</div></div>
+        </div>
+        <button class="cta" id="btn-restart">RETRY</button>
+      </div>
+
+      <!-- QR Share Modal -->
+      <div class="overlay hidden" id="screen-qr">
+        <div class="badge">SHARE GAME</div>
+        <p class="subtitle">Scan to launch KEYSTRIKE // OVERDRIVE on another device.</p>
+        <div class="qr-box">
+          <img id="qr-img" width="180" height="180" alt="QR Code" onerror="this.src='https://placehold.co/180x180/07090b/00ff88?text=QR+CODE'" />
+        </div>
+        <p class="subtitle" style="margin-bottom: 16px;">
+          <a href="https://reyansha062.github.io/Keystrike/" target="_blank" rel="noopener" style="color: var(--accent); text-decoration: none; border-bottom: 1px dashed var(--accent);">https://reyansha062.github.io/Keystrike/</a>
+        </p>
+        <button class="cta" id="btn-qr-close">CLOSE</button>
+      </div>
+    </div>
+
+    <!-- Mobile Input Bar -->
+    <div id="mobile-bar">
+      <input id="mobile-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type word..." />
+    </div>
+
+    <div class="toast" id="toast">INSANE PROTOCOL UNLOCKED</div>
+  </div>
+
+  <script>
+    // Standard and Insane Protocol Word Banks
+    const WORDS_STD = [
+      'neon','pulse','cyber','laser','ghost','spark','drift','core','node','grid',
+      'trace','shard','orbit','vector','glitch','proxy','blade','prism','turbo','flare',
+      'matrix','cipher','signal','shield','boost','frame','alpha','omega','delta',
+      'stream','socket','kernel','script','render','canvas','pixel','binary','module','daemon',
+      'chrome','hazard','impact','stealth','vortex','beacon','zenith','cobalt','static','upload'
+    ];
+
+    const WORDS_INSANE = [
+      'sudo_rm','0xFF9A','PING-4','SSH@root','ERR_404','chmod+x','JWT.key','API_v9',
+      'SYN/ACK','NULL!=0','RAM::99','TCP:8080','EXEC()','GIT_PUSH','HEX#0F8','BREACH!',
+      'DYN_MAP','LOOP[0]','XOR^KEY','BIO_LCK','SYS_HALT','OVERRIDE','KRNL_PNK','AES_256'
+    ];
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const sprintArena = document.getElementById('sprint-arena');
+    const sprintWordEl = document.getElementById('sprint-word');
+    const sprintWpmEl = document.getElementById('sprint-wpm-readout');
+    const mobileBar = document.getElementById('mobile-bar');
+    const mobileInput = document.getElementById('mobile-input');
+    const btnHome = document.getElementById('btn-home');
+    const toast = document.getElementById('toast');
+
+    let W = 0, H = 0;
+
+    // Resize canvas to fit container
+    function resize() {
+      const stage = document.getElementById('stage');
+      W = canvas.width = stage.clientWidth;
+      H = canvas.height = stage.clientHeight;
+      if (!running && gameMode === 'arcade') drawIdleBackground();
+    }
+    window.addEventListener('resize', resize);
+
+    function drawIdleBackground() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.09)';
+      ctx.lineWidth = 1;
+      const step = 48;
+      for (let x = 0; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y < H; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    }
+
+    // Procedural Web Audio API Synth
+    let audioCtx = null;
+    let sfxEnabled = true;
+
+    function beep(freq, dur = 0.06, type = 'square', vol = 0.05) {
+      if (!sfxEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type;
+        o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.start();
+        o.stop(audioCtx.currentTime + dur);
+      } catch (err) {
+        // Ignore audio errors on restricted environments
+      }
+    }
+
+    // Game State
+    let gameMode = 'arcade'; // 'arcade' | 'sprint'
+    let isMobile = false;
+    let insaneMode = false;
+    let running = false;
+
+    // Arcade Shooter State
+    let score = 0;
+    let wave = 1;
+    let hp = 3;
+    let drones = [];
+    let particles = [];
+    let lasers = [];
+    let lockedId = null;
+    let typedChars = 0;
+    let startTime = 0;
+    let spawnTimer = 0;
+    let lastTime = 0;
+
+    // Sprint (Word WPM) State
+    let sprintWord = '';
+    let sprintTyped = 0;
+    let sprintStart = 0;
+    let sprintLastWpm = 0;
+    let sprintErr = false;
+
+    // Secret Unlock State
+    let secretBuffer = '';
+    let badgeTaps = 0;
+
+    // LocalStorage Helpers
+    const bestScore = () => {
+      try { return Number(localStorage.getItem('keystrike_best') || 0); }
+      catch { return 0; }
+    };
+    const setBest = (v) => {
+      try { localStorage.setItem('keystrike_best', String(v)); }
+      catch {}
+    };
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    // Unlock secret INSANE PROTOCOL
+    function unlockInsane() {
+      if (insaneMode) return;
+      insaneMode = true;
+      document.body.classList.add('overclock');
+      document.getElementById('secret-badge').textContent = 'INSANE PROTOCOL (2X)';
+      showToast('INSANE PROTOCOL UNLOCKED');
+      beep(880, 0.12, 'sawtooth', 0.08);
+      setTimeout(() => beep(1170, 0.18, 'sawtooth', 0.08), 100);
+    }
+
+    // Secret trigger 1: 5 taps on WPM badge
+    document.getElementById('wpm-badge').addEventListener('click', () => {
+      badgeTaps++;
+      if (badgeTaps >= 5) unlockInsane();
+    });
+
+    // Game Mode Selectors
+    const gameArcade = document.getElementById('game-arcade');
+    const gameSprint = document.getElementById('game-sprint');
+    gameArcade.addEventListener('click', () => {
+      gameMode = 'arcade';
+      gameArcade.classList.add('selected');
+      gameSprint.classList.remove('selected');
+    });
+    gameSprint.addEventListener('click', () => {
+      gameMode = 'sprint';
+      gameSprint.classList.add('selected');
+      gameArcade.classList.remove('selected');
+    });
+
+    // Device Mode Selectors
+    const optLaptop = document.getElementById('opt-laptop');
+    const optMobile = document.getElementById('opt-mobile');
+    optLaptop.addEventListener('click', () => {
+      isMobile = false;
+      document.body.className = insaneMode ? 'overclock mode-laptop' : 'mode-laptop';
+      optLaptop.classList.add('selected');
+      optMobile.classList.remove('selected');
+    });
+    optMobile.addEventListener('click', () => {
+      isMobile = true;
+      document.body.className = insaneMode ? 'overclock mode-mobile' : 'mode-mobile';
+      optMobile.classList.add('selected');
+      optLaptop.classList.remove('selected');
+    });
+
+    // Header Controls
+    document.getElementById('btn-mute').addEventListener('click', (e) => {
+      sfxEnabled = !sfxEnabled;
+      e.target.textContent = sfxEnabled ? 'SFX: ON' : 'SFX: OFF';
+    });
+
+    document.getElementById('btn-qr').addEventListener('click', () => {
+      const url = encodeURIComponent('https://reyansha062.github.io/Keystrike/');
+      document.getElementById('qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${url}`;
+      document.getElementById('screen-qr').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-qr-close').addEventListener('click', () => {
+      document.getElementById('screen-qr').classList.add('hidden');
+    });
+
+    // MENU button returns to start screen
+    btnHome.addEventListener('click', () => {
+      running = false;
+      sprintArena.classList.remove('active');
+      mobileBar.classList.remove('active');
+      btnHome.style.display = 'none';
+      document.getElementById('stat-score').classList.remove('hidden');
+      document.getElementById('stat-wave').classList.remove('hidden');
+      document.getElementById('stat-hp').classList.remove('hidden');
+      document.getElementById('screen-over').classList.add('hidden');
+      document.getElementById('screen-start').classList.remove('hidden');
+      drawIdleBackground();
+    });
+
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-restart').addEventListener('click', startGame);
+
+    function startGame() {
+      document.getElementById('screen-start').classList.add('hidden');
+      document.getElementById('screen-over').classList.add('hidden');
+      btnHome.style.display = 'inline-block';
+      running = true;
+
+      if (isMobile) {
+        mobileBar.classList.add('active');
+        mobileInput.value = '';
+        mobileInput.focus();
+      } else {
+        mobileBar.classList.remove('active');
+      }
+
+      if (gameMode === 'sprint') {
+        // Hide SCORE, WAVE, CORE HP so ONLY WPM is shown
+        document.getElementById('stat-score').classList.add('hidden');
+        document.getElementById('stat-wave').classList.add('hidden');
+        document.getElementById('stat-hp').classList.add('hidden');
+        ctx.clearRect(0, 0, W, H);
+        sprintArena.classList.add('active');
+        sprintWpmEl.textContent = '— WPM';
+        document.getElementById('hud-wpm').textContent = '0';
+        nextSprintWord();
+      } else {
+        document.getElementById('stat-score').classList.remove('hidden');
+        document.getElementById('stat-wave').classList.remove('hidden');
+        document.getElementById('stat-hp').classList.remove('hidden');
+        sprintArena.classList.remove('active');
+        score = 0;
+        wave = 1;
+        hp = 3;
+        drones = [];
+        particles = [];
+        lasers = [];
+        lockedId = null;
+        typedChars = 0;
+        startTime = performance.now();
+        spawnTimer = 0.4;
+        updateHUD();
+        spawnDrone();
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+      }
+    }
+
+    // Sprint Mode Logic
+    function nextSprintWord() {
+      const pool = insaneMode ? WORDS_INSANE : WORDS_STD;
+      let next = pool[Math.floor(Math.random() * pool.length)];
+      if (pool.length > 1) {
+        while (next === sprintWord) {
+          next = pool[Math.floor(Math.random() * pool.length)];
+        }
+      }
+      sprintWord = next;
+      sprintTyped = 0;
+      sprintStart = 0;
+      sprintErr = false;
+      renderSprintWord();
+    }
+
+    function renderSprintWord() {
+      const typed = sprintWord.slice(0, sprintTyped);
+      const current = sprintWord[sprintTyped] || '';
+      const rest = sprintWord.slice(sprintTyped + 1);
+      if (sprintErr && current) {
+        sprintWordEl.innerHTML = `<span class="typed">${typed}</span><span class="err">${current}</span><span class="rest">${rest}</span>`;
+      } else {
+        sprintWordEl.innerHTML = `<span class="typed">${typed}</span><span class="rest">${current}${rest}</span>`;
+      }
+    }
+
+    function handleSprintChar(ch) {
+      if (ch === 'Backspace') {
+        if (sprintTyped > 0) sprintTyped--;
+        sprintErr = false;
+        renderSprintWord();
+        return;
+      }
+      if (ch.length !== 1) return;
+
+      const expected = sprintWord[sprintTyped];
+      if (!expected) return;
+
+      if (ch.toLowerCase() === expected.toLowerCase()) {
+        // Timer starts strictly on the FIRST correct keystroke
+        if (sprintTyped === 0 && sprintStart === 0) {
+          sprintStart = performance.now();
+        }
+        sprintErr = false;
+        sprintTyped++;
+        beep(540 + sprintTyped * 50, 0.04, 'triangle', 0.045);
+
+        if (sprintTyped >= sprintWord.length) {
+          const elapsedMin = Math.max((performance.now() - sprintStart) / 60000, 0.002);
+          sprintLastWpm = Math.round((sprintWord.length / 5) / elapsedMin);
+          sprintWpmEl.textContent = `${sprintLastWpm} WPM`;
+          document.getElementById('hud-wpm').textContent = sprintLastWpm;
+          if (sprintLastWpm >= 60 || insaneMode) {
+            document.body.classList.add('overclock');
+          } else {
+            document.body.classList.remove('overclock');
+          }
+          beep(780, 0.09, 'sawtooth', 0.05);
+          if (isMobile) mobileInput.value = '';
+          nextSprintWord();
+        } else {
+          renderSprintWord();
+        }
+      } else {
+        sprintErr = true;
+        beep(140, 0.08, 'square', 0.04);
+        renderSprintWord();
+      }
+    }
+
+    // Arcade Shooter Logic
+    function getWPM() {
+      const mins = Math.max((performance.now() - startTime) / 60000, 0.05);
+      return Math.round((typedChars / 5) / mins);
+    }
+
+    function updateHUD() {
+      const wpm = running ? getWPM() : 0;
+      document.getElementById('hud-wpm').textContent = wpm;
+      document.getElementById('hud-score').textContent = score;
+      document.getElementById('hud-wave').textContent = wave;
+      document.getElementById('hud-hp').textContent = hp;
+      if (wpm >= 60 || insaneMode) {
+        document.body.classList.add('overclock');
+      } else {
+        document.body.classList.remove('overclock');
+      }
+    }
+
+    function spawnDrone() {
+      const pool = insaneMode ? WORDS_INSANE : WORDS_STD;
+      const word = pool[Math.floor(Math.random() * pool.length)];
+      const margin = 80;
+      const x = margin + Math.random() * Math.max(80, W - margin * 2);
+      const baseSpeed = insaneMode ? 52 : 34;
+      const speed = baseSpeed + wave * 5 + Math.random() * 14;
+      drones.push({
+        id: Math.random().toString(36).slice(2),
+        word,
+        typed: 0,
+        x,
+        y: -24,
+        speed
+      });
+    }
+
+    function explode(x, y, color) {
+      for (let i = 0; i < 16; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 60 + Math.random() * 180;
+        particles.push({
+          x, y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          life: 0.45 + Math.random() * 0.25,
+          maxLife: 0.7,
+          color
+        });
+      }
+    }
+
+    function handleChar(ch) {
+      // Secret trigger 2: Type "OVERDRIVE" on the start screen
+      if (!running) {
+        if (ch.length === 1) {
+          secretBuffer = (secretBuffer + ch.toUpperCase()).slice(-9);
+          if (secretBuffer === 'OVERDRIVE') unlockInsane();
+        }
+        return;
+      }
+
+      if (gameMode === 'sprint') {
+        handleSprintChar(ch);
+        return;
+      }
+
+      if (ch === 'Backspace') {
+        lockedId = null;
+        return;
+      }
+      if (ch.length !== 1) return;
+
+      let target = drones.find(d => d.id === lockedId);
+      if (!target) {
+        const candidates = drones
+          .filter(d => d.word[0].toLowerCase() === ch.toLowerCase())
+          .sort((a, b) => b.y - a.y);
+        target = candidates[0];
+        if (target) lockedId = target.id;
+      }
+
+      if (target && target.word[target.typed].toLowerCase() === ch.toLowerCase()) {
+        target.typed++;
+        typedChars++;
+        beep(520 + target.typed * 55, 0.04, 'triangle', 0.045);
+
+        lasers.push({
+          x1: W / 2, y1: H - 14,
+          x2: target.x, y2: target.y,
+          life: 0.12
+        });
+
+        if (target.typed >= target.word.length) {
+          const wpm = getWPM();
+          const mult = (wpm >= 60 ? 2 : 1) * (insaneMode ? 2 : 1);
+          score += target.word.length * 10 * mult;
+          wave = 1 + Math.floor(score / 450);
+          const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+          explode(target.x, target.y, accent);
+          beep(220, 0.12, 'sawtooth', 0.06);
+          drones = drones.filter(d => d.id !== target.id);
+          lockedId = null;
+          if (isMobile) mobileInput.value = '';
+        }
+        updateHUD();
+      } else {
+        beep(140, 0.08, 'square', 0.04);
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (isMobile && running) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      handleChar(e.key);
+    });
+
+    mobileInput.addEventListener('input', (e) => {
+      const val = e.target.value;
+      if (!val) return;
+      handleChar(val[val.length - 1]);
+      e.target.value = '';
+    });
+
+    function gameOver() {
+      running = false;
+      mobileBar.classList.remove('active');
+      const wpm = getWPM();
+      if (score > bestScore()) setBest(score);
+      document.getElementById('end-score').textContent = score;
+      document.getElementById('end-wpm').textContent = wpm;
+      document.getElementById('end-best').textContent = bestScore();
+      document.getElementById('screen-over').classList.remove('hidden');
+      beep(110, 0.4, 'sawtooth', 0.08);
+    }
+
+    // Main Animation Loop (Arcade Shooter)
+    function loop(now) {
+      if (!running || gameMode !== 'arcade') return;
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        spawnDrone();
+        const interval = Math.max(0.75, (insaneMode ? 1.65 : 2.3) - wave * 0.12);
+        spawnTimer = interval;
+      }
+
+      drawIdleBackground();
+
+      const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+
+      // Core Turret
+      ctx.save();
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 18;
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(W / 2, H - 12, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Lasers
+      lasers = lasers.filter(l => l.life > 0);
+      lasers.forEach(l => {
+        ctx.save();
+        ctx.strokeStyle = accent;
+        ctx.shadowColor = accent;
+        ctx.shadowBlur = 14;
+        ctx.globalAlpha = l.life / 0.12;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(l.x1, l.y1);
+        ctx.lineTo(l.x2, l.y2);
+        ctx.stroke();
+        ctx.restore();
+        l.life -= dt;
+      });
+      ctx.globalAlpha = 1;
+
+      // Drones
+      ctx.font = 'bold 16px ui-monospace, monospace';
+      ctx.textBaseline = 'middle';
+      for (let i = drones.length - 1; i >= 0; i--) {
+        const d = drones[i];
+        d.y += d.speed * dt;
+
+        const isLocked = d.id === lockedId;
+        const textW = ctx.measureText(d.word).width;
+        const boxW = textW + 26;
+        const boxH = 36;
+
+        ctx.save();
+        ctx.fillStyle = isLocked
+          ? (document.body.classList.contains('overclock') ? 'rgba(255,46,147,0.22)' : 'rgba(0,240,255,0.16)')
+          : 'rgba(18,12,38,0.68)';
+        ctx.strokeStyle = isLocked ? accent : 'rgba(168,85,247,0.38)';
+        ctx.lineWidth = isLocked ? 2 : 1;
+        if (isLocked) {
+          ctx.shadowColor = accent;
+          ctx.shadowBlur = 14;
+        }
+        ctx.beginPath();
+        if (ctx.roundRect) {
+          ctx.roundRect(d.x - boxW / 2, d.y - boxH / 2, boxW, boxH, 12);
+        } else {
+          ctx.rect(d.x - boxW / 2, d.y - boxH / 2, boxW, boxH);
+        }
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        const typedPart = d.word.slice(0, d.typed);
+        const restPart = d.word.slice(d.typed);
+        const startX = d.x - textW / 2;
+
+        ctx.fillStyle = accent;
+        ctx.fillText(typedPart, startX, d.y);
+        ctx.fillStyle = '#f1f5ff';
+        ctx.fillText(restPart, startX + ctx.measureText(typedPart).width, d.y);
+
+        if (d.y > H - 28) {
+          hp--;
+          explode(d.x, d.y, '#ff2e93');
+          beep(95, 0.25, 'sawtooth', 0.08);
+          drones.splice(i, 1);
+          if (lockedId === d.id) lockedId = null;
+          updateHUD();
+          if (hp <= 0) {
+            gameOver();
+            return;
+          }
+        }
+      }
+
+      // Particles
+      particles = particles.filter(p => p.life > 0);
+      particles.forEach(p => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+      });
+      ctx.globalAlpha = 1;
+
+      updateHUD();
+      requestAnimationFrame(loop);
+    }
+
+    // Initialize on load
+    window.onload = function () {
+      resize();
+    };
+  </script>
+</body>
+</html>
